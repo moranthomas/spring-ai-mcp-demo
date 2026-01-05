@@ -4,7 +4,9 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Description;
+import org.springframework.context.i18n.LocaleContextHolder;
 
+import java.time.LocalDateTime;
 import java.util.function.Function;
 
 @Configuration
@@ -21,6 +23,11 @@ public class McpServerConfig {
             double result = request.a() + request.b();
             return new CalculatorResponse(result, "Successfully added " + request.a() + " + " + request.b());
         };
+    }
+
+    @Tool(description = "Get the current date and time in the user's timezone")
+    String getCurrentDateTime() {
+        return LocalDateTime.now().atZone(LocaleContextHolder.getTimeZone().toZoneId()).toString();
     }
 
     /**

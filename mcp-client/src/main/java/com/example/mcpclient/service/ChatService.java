@@ -21,11 +21,15 @@ public class ChatService {
     public ChatService(ChatModel chatModel) {
         this.chatModel = chatModel;
         log.info("ChatService initialized with chat model");
+        log.info("✅ Functions auto-registered from application.properties - OpenAI can call MCP server tools!");
     }
 
     public String chat(String userMessage) {
         log.debug("Processing user message: {}", userMessage);
+        log.info("→ Sending to OpenAI (functions auto-registered via application.properties)");
 
+        // Functions are auto-discovered from application.properties:
+        // spring.ai.openai.chat.options.functions=getCurrentDateTime,calculator,getWeather,processText
         Prompt prompt = new Prompt(new UserMessage(userMessage));
         ChatResponse response = chatModel.call(prompt);
 
@@ -37,12 +41,14 @@ public class ChatService {
 
     public String chatWithSystemPrompt(String userMessage, String systemPrompt) {
         log.debug("Processing user message with system prompt: {}", userMessage);
+        log.info("→ Sending to OpenAI (functions auto-registered via application.properties)");
 
         List<Message> messages = List.of(
             new SystemMessage(systemPrompt),
             new UserMessage(userMessage)
         );
 
+        // Functions are auto-discovered from application.properties
         Prompt prompt = new Prompt(messages);
         ChatResponse response = chatModel.call(prompt);
 

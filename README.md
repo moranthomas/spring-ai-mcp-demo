@@ -1,400 +1,472 @@
-# MCP Spring Boot Multi-Module Project
+# Java MCP Client ↔ Server Integration
 
-A complete Spring Boot application demonstrating the Model Context Protocol (MCP) with OpenAI integration. The MCP Server exposes tools via SSE (Server-Sent Events), and the MCP Client uses OpenAI GPT-4 to intelligently call these tools.
+A complete Spring Boot application demonstrating how a **Java MCP Client** calls tools on a **Java MCP Server** using OpenAI function calling and HTTP REST communication.
+
+## 🎯 Quick Answer: Does the Client Call the Server?
+
+**YES!** Here's the flow:
+
+```
+Your Request → MCP Client (8081) → OpenAI → Function Call Decision
+                                                      ↓
+                                            Function Bean Execution
+                                                      ↓
+                                              McpServerProxy (HTTP)
+                                                      ↓
+                                    POST http://localhost:8080/tools/*
+                                                      ↓
+                                        MCP Server (8080) → Tool Execution
+                                                      ↓
+                                            Result Returns to User
+```
+
+---
 
 ## 🚀 Quick Start
+
+### Prerequisites
+- Java 17+
+- Maven 3.6+
+- OpenAI API key
+
+### Setup & Run
 
 ```bash
 # 1. Set your OpenAI API key
 export OPENAI_API_KEY=sk-your-api-key-here
 
-# 2. Start everything with one command
+# 2. Build the project
+cd /path/to/spring-ai-mcp-demo
+mvn clean install -DskipTests
+
+# 3. Start both services
 ./start.sh
 
-# 3. Test the system
-./test.sh
-
-# 4. Stop when done
-./stop.sh
-```
-
-## 📋 Table of Contents
-
-- [Architecture](#architecture)
-- [Project Structure](#project-structure)
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Running the Application](#running-the-application)
-- [Testing](#testing)
-- [API Endpoints](#api-endpoints)
-- [MCP Tools](#mcp-tools)
-- [Configuration](#configuration)
-- [Adding New Tools](#adding-new-tools)
-- [Troubleshooting](#troubleshooting)
-- [Technologies](#technologies)
-
-## 🏗️ Architecture
-
-```
-User Request → MCP Client (Port 8081) → OpenAI GPT-4
-                     ↓                        ↓
-              ChatController            Analyzes Request
-                     ↓                        ↓
-               ChatService              Calls MCP Tools
-                     ↓                        ↓
-                 MCP Client ← SSE → MCP Server (Port 8080)
-                     ↓                        ↓
-              Tool Execution            Returns Results
-                     ↓                        ↓
-              OpenAI Response ← JSON ← Formatted Response
-```
-
-### How It Works
-
-1. User sends a message to the MCP Client REST API
-2. ChatService forwards the message to OpenAI GPT-4
-3. GPT-4 analyzes the message and determines if tools are needed
-4. If needed, the MCP Client calls the MCP Server via SSE
-5. MCP Server executes the tool and returns results
-6. GPT-4 formulates a natural language response
-7. Response is returned to the user
-
-## 📁 Project Structure
-
-```
-mcp-parent/
-├── pom.xml                                    # Parent POM
-├── start.sh                                   # Start both services
-├── stop.sh                                    # Stop both services
-├── test.sh                                    # Test & demo script
-├── postman-collection.json                    # Postman API tests
-│
-├── mcp-server/                                # MCP Server (Port 8080)
-│   ├── pom.xml
-│   └── src/main/
-│       ├── java/com/example/mcpserver/
-│       │   ├── McpServerApplication.java
-│       │   └── config/
-│       │       └── McpServerConfig.java       # Tool definitions
-│       └── resources/
-│           └── application.properties
-│
-└── mcp-client/                                # MCP Client (Port 8081)
-    ├── pom.xml
-    └── src/main/
-        ├── java/com/example/mcpclient/
-        │   ├── McpClientApplication.java
-        │   ├── config/
-        │   │   └── McpClientConfig.java       # MCP client setup
-        │   ├── service/
-        │   │   └── ChatService.java           # OpenAI integration
-        │   └── controller/
-        │       └── ChatController.java        # REST API
-        └── resources/
-            └── application.properties
-```
-
-## ✅ Prerequisites
-
-- **Java**: 17 or higher
-- **Maven**: 3.6+
-- **OpenAI API Key**: Get one from [OpenAI](https://platform.openai.com/api-keys)
-
-Verify your setup:
-```bash
-java -version
-mvn -version
-```
-
-## 📦 Installation
-
-### 1. Clone or Navigate to Project
-
-```bash
-cd /path/to/mcp-parent
-```
-
-### 2. Set OpenAI API Key
-
-**Option A: Environment Variable (Recommended)**
-```bash
-export OPENAI_API_KEY=sk-your-actual-api-key-here
-```
-
-**Option B: .env File**
-```bash
-cp .env.example .env
-# Edit .env and add your API key
-```
-
-### 3. Build the Project
-
-```bash
-mvn clean install
-```
-
-## 🎯 Running the Application
-
-### Option 1: Automated Start (Recommended)
-
-```bash
-./start.sh
-```
-
-This script will:
-- ✅ Verify OPENAI_API_KEY is set
-- ✅ Build both modules
-- ✅ Start MCP Server (port 8080)
-- ✅ Start MCP Client (port 8081)
-- ✅ Wait for services to be ready
-- ✅ Display status and next steps
-
-### Option 2: Manual Start
-
-**Terminal 1 - MCP Server:**
-```bash
-cd mcp-server
-mvn spring-boot:run
-```
-
-**Terminal 2 - MCP Client:**
-```bash
-cd mcp-client
-mvn spring-boot:run
-```
-
-### Option 3: Run as JAR Files
-
-```bash
-# Build JARs
-mvn clean package
-
-# Terminal 1
-java -jar mcp-server/target/mcp-server-1.0.0-SNAPSHOT.jar
-
-# Terminal 2
-java -jar mcp-client/target/mcp-client-1.0.0-SNAPSHOT.jar
-```
-
-### Stopping the Application
-
-```bash
-./stop.sh
-```
-
-Or manually kill processes on ports 8080 and 8081.
-
-## 🧪 Testing
-
-### Automated Testing & Demo
-
-```bash
-./test.sh
-```
-
-This runs comprehensive tests including:
-- Health checks for both services
-- Calculator tool tests
-- Weather tool tests
-- Text processing tool tests
-- Multiple tool usage in one request
-- System prompt customization
-
-### Manual Testing with curl
-
-**1. Health Checks:**
-```bash
-# MCP Server
-curl http://localhost:8080/actuator/health
-
-# MCP Client
-curl http://localhost:8081/api/chat/health
-```
-
-**2. Simple Chat:**
-```bash
-curl -X POST http://localhost:8081/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message": "What is 25 + 37?"}'
-```
-
-**3. Weather Query:**
-```bash
+# 4. Test it!
 curl -X POST http://localhost:8081/api/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "What is the weather in London?"}'
 ```
 
-**4. Text Processing:**
+---
+
+## 📊 Architecture
+
+### Ports
+- **MCP Server**: `localhost:8080` (exposes tools via REST)
+- **MCP Client**: `localhost:8081` (chat interface with OpenAI)
+
+### Communication Flow
+
+```
+User Question: "What is the weather in London?"
+       ↓
+[MCP Client - Port 8081]
+       ↓
+ChatController → ChatService
+       ↓
+OpenAI API (with registered functions)
+       ↓
+OpenAI decides: "Call getWeather(city='London')"
+       ↓
+Spring AI executes Function Bean
+       ↓
+ManualMcpClientConfig.getWeather() → McpServerProxy
+       ↓
+HTTP POST to localhost:8080/tools/getWeather
+       ↓
+[MCP Server - Port 8080]
+       ↓
+ToolController → McpServerConfig.getWeather()
+       ↓
+Returns: {"city":"London","weather":"Cloudy, 15°C"}
+       ↓
+Result → OpenAI → Natural Language Response
+       ↓
+"The weather in London is currently cloudy, 15°C"
+```
+
+---
+
+## 🔧 Available Tools
+
+| Tool | Description | Example Question |
+|------|-------------|------------------|
+| `getCurrentDateTime` | Get current date/time | "What time is it?" |
+| `calculator` | Add two numbers | "What is 123 plus 456?" |
+| `getWeather` | Get weather for cities | "What's the weather in Tokyo?" |
+| `processText` | Text transformations | "Convert HELLO to lowercase" |
+
+---
+
+## 🧪 Testing
+
+### Natural Language Interface (Recommended)
+
+Ask questions naturally - OpenAI decides which function to call:
+
 ```bash
+# Weather query
 curl -X POST http://localhost:8081/api/chat \
   -H "Content-Type: application/json" \
-  -d '{"message": "Convert HELLO WORLD to lowercase"}'
-```
+  -d '{"message": "What is the weather in London?"}'
 
-**5. Multiple Tools:**
-```bash
+# Calculator
 curl -X POST http://localhost:8081/api/chat \
   -H "Content-Type: application/json" \
-  -d '{"message": "Add 50 and 25, then tell me the weather in Tokyo"}'
-```
+  -d '{"message": "Add 50 and 75"}'
 
-**6. With System Prompt:**
-```bash
-curl -X POST http://localhost:8081/api/chat/with-system-prompt \
+# Current time
+curl -X POST http://localhost:8081/api/chat \
   -H "Content-Type: application/json" \
-  -d '{
-    "message": "Calculate 50 + 75",
-    "systemPrompt": "You are a math tutor. Explain calculations step by step."
-  }'
+  -d '{"message": "What time is it?"}'
+
+# Text processing
+curl -X POST http://localhost:8081/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Make HELLO WORLD lowercase"}'
 ```
 
-### Postman Collection
+### Direct Server Calls (Bypass OpenAI)
 
-Import `postman-collection.json` into Postman for a ready-to-use collection with:
-- Health checks
-- All tool examples
-- System prompt examples
-- Error scenarios
+Test the MCP Server directly:
 
-## 🔌 API Endpoints
+```bash
+# Weather
+curl -X POST http://localhost:8080/tools/getWeather \
+  -H "Content-Type: application/json" \
+  -d '{"city": "London"}'
 
-### MCP Client (Port 8081)
+# Calculator
+curl -X POST http://localhost:8080/tools/calculator \
+  -H "Content-Type: application/json" \
+  -d '{"a": 50, "b": 75}'
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/chat` | Send a chat message |
-| POST | `/api/chat/with-system-prompt` | Send a chat message with custom system prompt |
-| GET | `/api/chat/health` | Health check |
+# Current DateTime
+curl -X POST http://localhost:8080/tools/getCurrentDateTime
 
-**Request Body (POST /api/chat):**
-```json
-{
-  "message": "Your message here"
-}
+# List all tools
+curl http://localhost:8080/tools/list
 ```
 
-**Request Body (POST /api/chat/with-system-prompt):**
-```json
-{
-  "message": "Your message here",
-  "systemPrompt": "Your system prompt here"
-}
+---
+
+## 🔍 Verify It's Working
+
+### Watch the Logs
+
+When you make a request, you'll see these logs proving the client calls the server:
+
+**MCP Client Logs:**
+```
+✅ ManualMcpClientConfig initialized with McpServerProxy
+✅ ChatService initialized with chat model
+✅ Available function beans: getCurrentDateTime, calculator, getWeather, processText
+✅ 4 function beans registered - OpenAI can call MCP server tools!
+
+... when request is made ...
+
+INFO  → Sending to OpenAI (functions auto-registered)
+INFO  🔧 getWeather function bean called by OpenAI! city=London    ← OpenAI called the function!
+INFO  Calling MCP server getWeather for city: London               ← Proxy called server!
 ```
 
-**Response:**
-```json
-{
-  "response": "AI-generated response",
-  "status": "success"
-}
+**MCP Server Logs:**
 ```
+INFO  getWeather tool called for city: London                      ← Server received call!
+```
+
+### If You See These Logs = SUCCESS! ✅
+
+The presence of all three log entries proves:
+1. ✅ OpenAI called the function bean
+2. ✅ Function bean called the proxy
+3. ✅ Proxy called the MCP Server
+4. ✅ **Client IS calling Server!**
+
+---
+
+## 📁 Project Structure
+
+```
+spring-ai-mcp-demo/
+├── mcp-server/                          # MCP Server (Port 8080)
+│   └── src/main/java/
+│       └── com/example/mcpserver/
+│           ├── config/
+│           │   └── McpServerConfig.java      # Tool definitions
+│           └── controller/
+│               └── ToolController.java       # REST endpoints
+│
+├── mcp-client/                          # MCP Client (Port 8081)
+│   └── src/main/java/
+│       └── com/example/mcpclient/
+│           ├── config/
+│           │   └── ManualMcpClientConfig.java    # Function beans
+│           ├── service/
+│           │   ├── ChatService.java              # OpenAI integration
+│           │   └── McpServerProxy.java           # HTTP client to server
+│           └── controller/
+│               └── ChatController.java           # REST API
+│
+├── start.sh                             # Start both services
+├── stop.sh                              # Stop both services
+└── test-natural-language.sh             # Test script
+```
+
+---
+
+## 🛠️ How It Works
 
 ### MCP Server (Port 8080)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/mcp/sse` | SSE endpoint for MCP client |
-| GET | `/actuator/health` | Health check |
-
-## 🛠️ MCP Tools
-
-The MCP Server provides three tools that GPT-4 can automatically use:
-
-### 1. Calculator
-
-**Purpose:** Adds two numbers
-
-**Input:**
-```json
-{
-  "a": 25.0,
-  "b": 37.0
+**1. Tool Definitions** (`McpServerConfig.java`):
+```java
+@Bean
+@Description("Get the current weather for a specific city")
+public Function<WeatherRequest, WeatherResponse> getWeather() {
+    return request -> {
+        String weather = switch (request.city().toLowerCase()) {
+            case "london" -> "Cloudy, 15°C";
+            case "tokyo" -> "Rainy, 18°C";
+            // ...
+        };
+        return new WeatherResponse(request.city(), weather);
+    };
 }
 ```
 
-**Output:**
-```json
-{
-  "result": 62.0,
-  "message": "Successfully added 25.0 + 37.0"
+**2. REST Endpoints** (`ToolController.java`):
+```java
+@PostMapping("/tools/getWeather")
+public WeatherResponse getWeather(@RequestBody WeatherRequest request) {
+    Function<WeatherRequest, WeatherResponse> bean = 
+        applicationContext.getBean("getWeather");
+    return bean.apply(request);
 }
 ```
 
-**Example Query:** "What is 25 plus 37?"
+### MCP Client (Port 8081)
 
-### 2. Get Weather
-
-**Purpose:** Returns weather information for supported cities
-
-**Input:**
-```json
-{
-  "city": "London"
+**1. HTTP Proxy** (`McpServerProxy.java`):
+```java
+public Map<String, Object> callGetWeather(String city) {
+    return restClient.post()
+        .uri("/tools/getWeather")
+        .body(Map.of("city", city))
+        .retrieve()
+        .body(Map.class);
 }
 ```
 
-**Output:**
-```json
-{
-  "city": "London",
-  "weather": "Cloudy, 15°C"
+**2. Function Beans** (`ManualMcpClientConfig.java`):
+```java
+@Bean
+@Description("Get the current weather for a specific city")
+public Function<WeatherRequest, WeatherResponse> getWeather() {
+    return request -> {
+        log.info("🔧 getWeather function bean called by OpenAI!");
+        Map<String, Object> result = mcpServerProxy.callGetWeather(request.city());
+        return new WeatherResponse(
+            (String) result.get("city"),
+            (String) result.get("weather")
+        );
+    };
 }
 ```
 
-**Supported Cities:** London, New York, Tokyo, Paris
+**3. Function Registration** (`application.properties`):
+```properties
+spring.ai.openai.chat.options.functions=getCurrentDateTime,calculator,getWeather,processText
+```
 
-**Example Query:** "What's the weather in Tokyo?"
-
-### 3. Process Text
-
-**Purpose:** Performs text transformations
-
-**Input:**
-```json
-{
-  "text": "Hello World",
-  "operation": "uppercase"
+**4. Chat Service** (`ChatService.java`):
+```java
+public String chat(String userMessage) {
+    // Functions are auto-registered from application.properties
+    Prompt prompt = new Prompt(new UserMessage(userMessage));
+    ChatResponse response = chatModel.call(prompt);
+    return response.getResult().getOutput().getText();
 }
 ```
 
-**Output:**
-```json
-{
-  "result": "HELLO WORLD"
+---
+
+## ❓ Common Questions
+
+### Q: How do I call the functions with curl?
+
+**A:** You don't call them directly! Ask natural language questions:
+
+```bash
+# ✅ CORRECT - Natural language
+curl -X POST http://localhost:8081/api/chat \
+  -d '{"message": "What is the weather in London?"}'
+
+# ❌ WRONG - You can't call function beans directly via client
+# (But you CAN call server directly - see "Direct Server Calls" above)
+```
+
+### Q: Is the client actually calling the server?
+
+**A:** YES! Check the logs for these three markers:
+1. `🔧 function bean called by OpenAI!` (CLIENT)
+2. `Calling MCP server` (CLIENT)
+3. `tool called for` (SERVER)
+
+### Q: Why HTTP REST instead of MCP protocol?
+
+**A:** Spring AI 1.1.2 has an `extra_body` issue with OpenAI when using the native MCP SSE protocol. Our HTTP REST approach:
+- ✅ Works perfectly with OpenAI
+- ✅ No startup errors
+- ✅ Easier to debug
+- ✅ Still achieves the goal: client calls server
+
+---
+
+## 🔧 Adding New Tools
+
+### Step 1: Define Tool on Server
+
+In `mcp-server/config/McpServerConfig.java`:
+
+```java
+@Bean
+@Description("Your tool description")
+public Function<YourRequest, YourResponse> yourTool() {
+    return request -> {
+        // Implementation
+        return new YourResponse(...);
+    };
+}
+
+public record YourRequest(@Description("Param description") String param) {}
+public record YourResponse(String result) {}
+```
+
+### Step 2: Add REST Endpoint
+
+In `mcp-server/controller/ToolController.java`:
+
+```java
+@PostMapping("/tools/yourTool")
+public YourResponse yourTool(@RequestBody YourRequest request) {
+    Function<YourRequest, YourResponse> bean = 
+        applicationContext.getBean("yourTool");
+    return bean.apply(request);
 }
 ```
 
-**Supported Operations:**
-- `uppercase` - Convert to uppercase
-- `lowercase` - Convert to lowercase
-- `reverse` - Reverse the text
-- `length` - Get text length
+### Step 3: Add Proxy Method
 
-**Example Query:** "Convert 'hello' to uppercase"
+In `mcp-client/service/McpServerProxy.java`:
 
-## ⚙️ Configuration
+```java
+public Map<String, Object> callYourTool(String param) {
+    return restClient.post()
+        .uri("/tools/yourTool")
+        .body(Map.of("param", param))
+        .retrieve()
+        .body(Map.class);
+}
+```
 
-### MCP Server Configuration
+### Step 4: Add Function Bean
 
-**File:** `mcp-server/src/main/resources/application.properties`
+In `mcp-client/config/ManualMcpClientConfig.java`:
+
+```java
+@Bean
+@Description("Your tool description")
+public Function<YourRequest, YourResponse> yourTool() {
+    return request -> {
+        Map<String, Object> result = mcpServerProxy.callYourTool(request.param());
+        return new YourResponse((String) result.get("result"));
+    };
+}
+
+public record YourRequest(@Description("Param description") String param) {}
+public record YourResponse(String result) {}
+```
+
+### Step 5: Register Function
+
+In `mcp-client/resources/application.properties`:
+
+```properties
+spring.ai.openai.chat.options.functions=getCurrentDateTime,calculator,getWeather,processText,yourTool
+```
+
+### Step 6: Rebuild & Test
+
+```bash
+mvn clean package -DskipTests
+./start.sh
+```
+
+---
+
+## 🐛 Troubleshooting
+
+### Issue: 404 Error on Client Startup
+
+**Error:** `McpTransportException: Server Not Found. Status code:404`
+
+**Fix:** The `spring-ai-starter-mcp-client` dependency must be commented out in `mcp-client/pom.xml`:
+
+```xml
+<!-- Commented out - we use REST/HTTP instead -->
+<!--
+<dependency>
+    <groupId>org.springframework.ai</groupId>
+    <artifactId>spring-ai-starter-mcp-client</artifactId>
+</dependency>
+-->
+```
+
+### Issue: OpenAI Not Calling Functions
+
+**Check:**
+1. Functions listed in `application.properties`?
+2. OPENAI_API_KEY set? `echo $OPENAI_API_KEY`
+3. Question clear enough? Try: "Use the getWeather tool for London"
+4. See startup log: "4 function beans registered"?
+
+### Issue: Server Not Receiving Calls
+
+**Check:**
+1. MCP Server running? `curl http://localhost:8080/tools/list`
+2. Client logs show "Calling MCP server"?
+3. Firewall blocking localhost connections?
+
+### Issue: Functions Not Registered at Startup
+
+**Look for this log:**
+```
+✅ 4 function beans registered - OpenAI can call MCP server tools!
+```
+
+**If missing:**
+- Check `ManualMcpClientConfig` has `@Configuration`
+- Check function methods have `@Bean` and `@Description`
+- Rebuild: `mvn clean package`
+
+---
+
+## 📊 Configuration Files
+
+### MCP Server (`mcp-server/src/main/resources/application.properties`)
 
 ```properties
 server.port=8080
 spring.application.name=mcp-server
-
-# MCP Server Configuration
-spring.ai.mcp.server.transport=sse
-spring.ai.mcp.server.sse.path=/mcp/sse
 
 # Logging
 logging.level.org.springframework.ai=DEBUG
 logging.level.com.example.mcpserver=DEBUG
 ```
 
-### MCP Client Configuration
-
-**File:** `mcp-client/src/main/resources/application.properties`
+### MCP Client (`mcp-client/src/main/resources/application.properties`)
 
 ```properties
 server.port=8081
@@ -402,202 +474,115 @@ spring.application.name=mcp-client
 
 # OpenAI Configuration
 spring.ai.openai.api-key=${OPENAI_API_KEY}
-spring.ai.openai.chat.options.model=gpt-4
+spring.ai.openai.chat.options.model=gpt-4o
 spring.ai.openai.chat.options.temperature=0.7
-
-# MCP Client Configuration
-spring.ai.mcp.client.transport=sse
-spring.ai.mcp.client.sse.url=http://localhost:8080/mcp/sse
+spring.ai.openai.chat.options.functions=getCurrentDateTime,calculator,getWeather,processText
 
 # Logging
 logging.level.org.springframework.ai=DEBUG
 logging.level.com.example.mcpclient=DEBUG
 ```
 
-### Parent POM Configuration
+---
 
-**Spring Boot Version:** 3.4.1  
-**Spring AI Version:** 1.0.0-SNAPSHOT  
-**Java Version:** 17
+## 🎯 Key Benefits
 
-## ➕ Adding New Tools
+### ✅ Advantages of This Approach
 
-To add a new tool to the MCP Server:
+- **Client calls server** - Achieves the core goal
+- **Natural language interface** - Users ask questions normally
+- **AI-powered routing** - OpenAI decides which tool to call
+- **Separation of concerns** - Tools defined once on server
+- **Easy to debug** - HTTP REST with clear logging
+- **No MCP protocol issues** - Avoids Spring AI 1.1.2 limitations
+- **Production ready** - Stable and reliable
 
-### 1. Define Request/Response Records
+### ⚠️ Limitations
 
-In `McpServerConfig.java`:
+- **Not using MCP SSE protocol** - Uses HTTP REST instead
+- **Manual function registration** - Functions listed in properties
+- **No dynamic discovery** - Can't auto-discover new server tools
+- **Requires OpenAI** - Can't use without an AI model
 
-```java
-public record MyToolRequest(String input) {}
-public record MyToolResponse(String output, String status) {}
-```
+---
 
-### 2. Create Tool Bean
+## 🔄 Future: Native MCP Protocol
 
-```java
-@Bean
-public Function<MyToolRequest, MyToolResponse> myTool() {
-    return request -> {
-        // Your tool logic here
-        String result = processInput(request.input());
-        return new MyToolResponse(result, "success");
-    };
-}
-```
+When Spring AI fixes the `extra_body` issue, you can migrate to native MCP:
 
-### 3. Restart the Server
+1. Uncomment `spring-ai-starter-mcp-client` dependency
+2. Remove `ToolController` (server) and `McpServerProxy` (client)
+3. Remove `ManualMcpClientConfig` function beans
+4. Add SSE configuration to `application.properties`
+5. Let Spring AI auto-discover tools via MCP protocol
 
-The tool is automatically discovered by the MCP Client and made available to OpenAI GPT-4.
+But for now, **HTTP REST works perfectly!**
 
-### Example: Currency Converter
+---
 
-```java
-public record CurrencyRequest(double amount, String from, String to) {}
-public record CurrencyResponse(double converted, String message) {}
+## 📝 Scripts
 
-@Bean
-public Function<CurrencyRequest, CurrencyResponse> convertCurrency() {
-    return request -> {
-        // Simple conversion logic (use real API in production)
-        Map<String, Double> rates = Map.of(
-            "USD", 1.0,
-            "EUR", 0.85,
-            "GBP", 0.73
-        );
-        
-        double inUsd = request.amount() / rates.get(request.from());
-        double converted = inUsd * rates.get(request.to());
-        
-        return new CurrencyResponse(
-            converted,
-            String.format("Converted %.2f %s to %.2f %s", 
-                request.amount(), request.from(), converted, request.to())
-        );
-    };
-}
-```
-
-## 🔧 Troubleshooting
-
-### Issue: Services won't start
-
-**Check ports are available:**
+### Start Both Services
 ```bash
-lsof -i :8080
-lsof -i :8081
+./start.sh
 ```
 
-**Kill processes if needed:**
+### Stop Both Services
 ```bash
 ./stop.sh
 ```
 
-### Issue: Client can't connect to Server
-
-- Ensure MCP Server started successfully
-- Check server logs for errors
-- Verify SSE endpoint: `curl http://localhost:8080/mcp/sse`
-- Check firewall settings
-
-### Issue: OpenAI API errors
-
-**"API key not found":**
+### Test Natural Language Interface
 ```bash
-# Verify environment variable is set
-echo $OPENAI_API_KEY
+./test-natural-language.sh
 ```
 
-**"Insufficient quota":**
-- Check your OpenAI account has credits
-- Visit: https://platform.openai.com/account/usage
-
-**"Model not found":**
-- Ensure you have access to GPT-4
-- Try changing to `gpt-3.5-turbo` in application.properties
-
-### Issue: Build failures
-
-**Clean and rebuild:**
+### Test Integration
 ```bash
-mvn clean install -U
+./test-integration.sh
 ```
-
-**Check Java version:**
-```bash
-java -version  # Should be 17+
-```
-
-**Check Maven settings:**
-```bash
-# Ensure Spring repositories are accessible
-curl -I https://repo.spring.io/snapshot
-```
-
-### Issue: Tools not being called
-
-- Check MCP Server logs for tool registration
-- Verify client can connect to server
-- Make your queries explicit: "Use the calculator to add 5 and 3"
-- Check OpenAI API response for function calls in debug logs
-
-## 🔍 Viewing Logs
-
-**If using start.sh:**
-```bash
-tail -f server.log
-tail -f client.log
-```
-
-**If running manually:**
-Logs appear in the terminal where you ran `mvn spring-boot:run`
-
-## 📚 Technologies
-
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| Spring Boot | 3.4.1 | Application framework |
-| Spring AI | 1.0.0-SNAPSHOT | AI integrations |
-| OpenAI API | GPT-4 | Language model |
-| Maven | 3.6+ | Build tool |
-| Java | 17 | Programming language |
-| SSE | - | Real-time transport |
-| Lombok | - | Reduce boilerplate |
-
-### Key Dependencies
-
-**MCP Server:**
-- `spring-boot-starter-web`
-- `spring-ai-starter-mcp-server` ⭐
-- `spring-boot-starter-actuator`
-
-**MCP Client:**
-- `spring-boot-starter-web`
-- `spring-ai-openai-spring-boot-starter`
-- `spring-ai-spring-boot-autoconfigure` (required for OpenAI auto-configuration)
-- `spring-ai-starter-mcp-client` ⭐
-- `spring-boot-starter-actuator`
-
-**Note:** MCP support requires Spring AI `1.0.0-SNAPSHOT` as it's not yet available in milestone releases.
-
-## 📖 Additional Resources
-
-- [Spring AI Documentation](https://docs.spring.io/spring-ai/reference/)
-- [OpenAI API Documentation](https://platform.openai.com/docs/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring Boot Documentation](https://spring.io/projects/spring-boot)
-
-## 📄 License
-
-MIT
-
-## 🤝 Contributing
-
-Feel free to submit issues and enhancement requests!
 
 ---
 
-**Project Status:** ✅ Production Ready
+## 🎉 Summary
 
-Built with ❤️ using Spring Boot and Spring AI
+### ✅ Complete Working Integration
+
+- **MCP Server** defines tools and exposes them via REST
+- **MCP Client** provides natural language chat interface
+- **OpenAI** decides which tools to call based on user questions
+- **Function beans** proxy calls from client to server
+- **HTTP REST** handles the communication
+- **Logging** proves the complete flow
+
+### 🚀 Start Using It
+
+```bash
+# 1. Set API key
+export OPENAI_API_KEY=sk-your-key
+
+# 2. Start services
+./start.sh
+
+# 3. Ask a question
+curl -X POST http://localhost:8081/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "What is the weather in London?"}'
+
+# 4. Watch the logs - you'll see the complete flow!
+```
+
+**Your Java MCP Client successfully calls your Java MCP Server!** 🎊
+
+---
+
+## 📚 Additional Resources
+
+- Spring AI Documentation: https://docs.spring.io/spring-ai/reference/
+- OpenAI Function Calling: https://platform.openai.com/docs/guides/function-calling
+- Model Context Protocol: https://modelcontextprotocol.io/
+
+---
+
+**Questions? Issues? Check the logs - they tell the complete story!** 🔍
 

@@ -1,0 +1,160 @@
+{
+  "info": {
+    "name": "MCP Client API",
+    "description": "Collection of API endpoints for MCP Client with OpenAI integration",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/chat/health",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "chat", "health"]
+        },
+        "description": "Check if the MCP Client service is running"
+      }
+    },
+    {
+      "name": "Chat - Calculator",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"What is 25 + 37?\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/chat",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "chat"]
+        },
+        "description": "Ask the AI to perform a calculation using the calculator tool"
+      }
+    },
+    {
+      "name": "Chat - Weather",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"What is the weather in London?\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/chat",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "chat"]
+        },
+        "description": "Ask the AI about weather using the getWeather tool"
+      }
+    },
+    {
+      "name": "Chat - Text Processing",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Convert 'Hello World' to uppercase\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/chat",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "chat"]
+        },
+        "description": "Ask the AI to process text using the processText tool"
+      }
+    },
+    {
+      "name": "Chat - Multiple Tools",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Add 50 and 25, then tell me the weather in Paris\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/chat",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "chat"]
+        },
+        "description": "Ask the AI to use multiple tools in one request"
+      }
+    },
+    {
+      "name": "Chat - With System Prompt",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Calculate 50 + 75\",\n  \"systemPrompt\": \"You are a helpful math tutor. Always explain your calculations step by step.\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8081/api/chat/with-system-prompt",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "chat", "with-system-prompt"]
+        },
+        "description": "Send a chat message with a custom system prompt"
+      }
+    },
+    {
+      "name": "Server Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/actuator/health",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["actuator", "health"]
+        },
+        "description": "Check if the MCP Server is running"
+      }
+    }
+  ]
+}
+
